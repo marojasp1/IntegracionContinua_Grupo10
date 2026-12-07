@@ -1,0 +1,26 @@
+# ALTERNATIVA PROPUESTA (consultar con el tutor): GitHub Actions como
+# reemplazo de CloudBees CodeShip, que llegó al fin de vida el 31/01/2026.
+# Hace lo mismo que codeship-steps.yml: análisis estático, pruebas unitarias
+# en contenedor, construcción de imágenes y prueba de humo web <-> db.
+name: CI
+on:
+  push:
+    branches: [main, "entrega**"]
+  pull_request:
+
+jobs:
+  pruebas-y-contenedores:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas unitarias en contenedor
+        run: docker compose -f docker-compose.test.yml run --rm tests
+      - name: Construir imágenes y levantar los dos contenedores
+        run: |
+          docker compose build
+          docker compose up -d --wait --wait-timeout 120
+      - name: Prueba de humo (web <-> db)
+        run: ./scripts/smoke_test.sh "$(basename "$PWD")"
+      - name: Limpieza
+        if: always()
+        run: docker compose down -v --remove-orphans
