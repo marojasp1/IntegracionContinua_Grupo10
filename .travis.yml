@@ -1,0 +1,37 @@
+# Configuración de Travis CI (https://app.travis-ci.com) - Turnos EPS, Grupo 10.
+# Pasos del taller del docente ("Integración de Travis CI con GitHub"):
+#   1) iniciar sesión en app.travis-ci.com con GitHub, 2) activar el
+#   repositorio, 3) hacer un commit/PR y revisar el build.
+language: python
+python:
+  - "3.12"
+dist: jammy
+
+services:
+  - docker
+
+# Solo se construyen la rama principal y las ramas de entrega; los pull
+# requests se construyen siempre (branch build flow y pull request build flow).
+branches:
+  only:
+    - main
+    - /^entrega.*$/
+
+install:
+  - pip install -r app/requirements.txt -r requirements-dev.txt
+
+script:
+  # 1. Análisis estático y pruebas unitarias en el entorno de Python de Travis
+  - flake8 app tests
+  - pytest -q --junitxml=reports/junit.xml
+  # 2. Las mismas pruebas, dentro del contenedor de pruebas
+  - docker compose -f docker-compose.test.yml run --rm tests
+  # 3. Construcción de las imágenes y despliegue de los dos contenedores
+  - docker compose build
+  - docker compose up -d --wait --wait-timeout 120
+  # 4. Prueba de humo web <-> db
+  - ./scripts/smoke_test.sh "$(basename "$PWD")"
+
+after_script:
+  - docker compose logs --no-color || true
+  - docker compose down -v --remove-orphans || true
