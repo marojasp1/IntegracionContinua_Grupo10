@@ -1,6 +1,6 @@
 // Pipeline de integración continua - Turnos EPS (Grupo 10)
-// Entrega 2 (Escenario 5): Jenkins como gestor de operaciones.
-// Cada cambio en el repositorio dispara: pruebas unitarias -> construcción
+// Entrega final (Escenarios 7 y 8): Jenkins + Docker + Travis CI + Codeship.
+// Cada cambio en el repositorio dispara: pruebas unitarias EN CONTENEDOR -> construcción
 // de las imágenes Docker -> despliegue temporal con Docker Compose ->
 // prueba de humo contra los dos contenedores -> limpieza.
 pipeline {
@@ -34,14 +34,18 @@ pipeline {
             }
         }
 
-        stage('Análisis estático y pruebas unitarias') {
+        stage('Pruebas unitarias en contenedor Docker') {
+            // flake8 + pytest se ejecutan DENTRO del contenedor "tests"
+            // (Dockerfile.test), no en el Python del servidor Jenkins.
             steps {
+                sh 'docker compose version'
                 sh '''
-                    python3 -m venv .venv
-                    . .venv/bin/activate
-                    pip install -q -r app/requirements.txt -r requirements-dev.txt
-                    flake8 app tests
-                    pytest -q --junitxml=reports/junit.xml
+                    docker compose -f docker-compose.test.yml build
+                    rc=0
+                    docker compose -f docker-compose.test.yml run --name "tests-${BUILD_NUMBER}" tests || rc=$?
+                    docker cp "tests-${BUILD_NUMBER}:/work/reports/junit.xml" reports/junit.xml || true
+                    docker rm -f "tests-${BUILD_NUMBER}" >/dev/null 2>&1 || true
+                    exit $rc
                 '''
             }
             post {
@@ -51,7 +55,6 @@ pipeline {
 
         stage('Construir imágenes Docker') {
             steps {
-                sh 'docker compose version'
                 sh 'docker compose build --pull'
             }
         }
