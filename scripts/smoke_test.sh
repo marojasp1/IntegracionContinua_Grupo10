@@ -4,7 +4,12 @@
 # Se ejecuta dentro de los contenedores con "docker compose exec", así
 # funciona igual en un portátil que dentro de Jenkins.
 set -euo pipefail
-PROYECTO="${1:-${COMPOSE_PROJECT_NAME:-turnos}}"
+# Docker Compose exige un nombre de proyecto en minúsculas. En GitHub Actions
+# el directorio del checkout se llama como el repositorio
+# (IntegracionContinua_Grupo10) y "docker compose up" lo normaliza solo;
+# este script debe hacer lo mismo al recibir ese basename.
+PROYECTO_BRUTO="${1:-${COMPOSE_PROJECT_NAME:-turnos}}"
+PROYECTO="$(printf '%s' "${PROYECTO_BRUTO}" | tr '[:upper:]' '[:lower:]')"
 DC="docker compose -p ${PROYECTO}"
 CEDULA="9$(date +%s | tail -c 9)"   # cédula de prueba única por ejecución
 
