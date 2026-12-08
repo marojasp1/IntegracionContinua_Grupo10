@@ -1,0 +1,8 @@
+# Pruebas unitarias dentro de un contenedor:
+#   docker compose -f docker-compose.test.yml run --rm tests
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    image: turnos_tests:ci

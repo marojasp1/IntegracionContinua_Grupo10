@@ -1,0 +1,15 @@
+# Pasos de CloudBees CodeShip Pro (formato codeship-steps.yml).
+- name: analisis_estatico
+  service: tests
+  command: flake8 app tests
+
+- name: pruebas_unitarias
+  service: tests
+  command: pytest -q --junitxml=reports/junit.xml
+
+- name: conexion_web_db
+  service: web
+  command: >
+    python -c "import app; app.iniciar_tabla();
+    con = app.conectar(); cur = con.cursor();
+    cur.execute('SELECT 1'); print('conexion web->db OK', cur.fetchone())"

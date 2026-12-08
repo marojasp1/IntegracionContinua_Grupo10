@@ -134,3 +134,23 @@ docker compose up -d --build --wait
 ./scripts/smoke_test.sh turnos-ci-local
 docker compose down -v
 ```
+
+## Entrega final (Escenarios 7 y 8): plataforma integrada
+
+Esta rama (`entrega-final`) integra en un solo repositorio:
+
+| Herramienta | Archivos | Qué hace |
+|---|---|---|
+| Docker | `app/Dockerfile`, `docker-compose.yml`, `Dockerfile.test`, `docker-compose.test.yml` | Imagen de la app, dos contenedores (web + db) e imagen de pruebas |
+| Jenkins | `Jenkinsfile`, `jenkins/` | Pruebas en contenedor → build → despliegue de prueba → prueba de humo |
+| Travis CI | `.travis.yml` | Mismas verificaciones en cada rama y pull request (requiere activar el repo en app.travis-ci.com) |
+| Codeship | `codeship-services.yml`, `codeship-steps.yml`, `scripts/run_codeship_steps_local.py` | Configuración de CodeShip Pro. **CodeShip terminó el 31/01/2026**; se verifica con el script local |
+| GitHub Actions | `.github/workflows/ci.yml` | Alternativa propuesta a CodeShip (consultar con el tutor) |
+
+Comandos útiles:
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests   # pruebas en contenedor
+docker compose up --build -d && ./scripts/smoke_test.sh "$(basename "$PWD")"
+python3 scripts/run_codeship_steps_local.py                # pasos de Codeship en local (pip install pyyaml)
+```
